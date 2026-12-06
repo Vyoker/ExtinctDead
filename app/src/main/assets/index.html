@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Extinct Dead</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#0b0806;overflow:hidden;touch-action:none;
+  font-family:Georgia,'Times New Roman',serif;color:#eadcb8}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#dark,#hurt{position:fixed;inset:0;pointer-events:none}
+#hurt{background:radial-gradient(circle,rgba(0,0,0,0) 35%,rgba(170,0,0,.75));opacity:0;transition:opacity .2s}
+#err{position:fixed;left:8px;right:8px;top:8px;z-index:99;display:none;background:#400;color:#fff;padding:10px;font:13px monospace}
+
+/* HUD */
+#hud{position:fixed;inset:0;display:none;pointer-events:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#bars{position:absolute;left:14px;top:10px;display:flex;flex-direction:column;gap:5px}
+.bar{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.04em}
+.bar i{font-style:normal;width:44px;text-align:right;opacity:.9}
+.bar b{display:block;width:120px;height:11px;background:rgba(10,6,4,.7);border:2px solid #0b0806;border-radius:2px;overflow:hidden}
+.bar u{display:block;height:100%;width:100%;transition:width .15s}
+#bH{background:#b3262b}#bF{background:#c98a2b}#bS{background:#6a58b8}
+#dayBox{position:absolute;left:50%;top:8px;transform:translateX(-50%);text-align:center;text-shadow:0 2px 3px #000}
+#dayTxt{display:block;font-size:19px;font-weight:bold}
+#mutTxt{display:block;font-size:11px;color:#d8a07a}
+#toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);opacity:0;transition:opacity .25s;
+  background:rgba(10,6,4,.78);padding:5px 12px;border-radius:3px;font-size:13px;white-space:nowrap}
+#inv{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:5px;
+  justify-content:center;max-width:44%}
+.chip{background:rgba(14,9,6,.82);border:2px solid #3b2a1c;padding:4px 8px;font-size:12px;border-radius:3px}
+.chip b{color:#f0c36a}
+.chip.eq{border-color:#5b6b3a;color:#bcd08a}
+#inv .use{pointer-events:auto;border-color:#a3722f;background:rgba(48,28,12,.9)}
+#hud #joyZone{position:absolute;left:0;bottom:0;width:48%;height:72%;pointer-events:auto}
+#joyBase{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;
+  border:3px solid rgba(234,220,184,.35);background:rgba(10,6,4,.25);display:none}
+#joyKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;
+  background:rgba(234,220,184,.5);border:3px solid rgba(10,6,4,.7)}
+.hbtn{position:absolute;pointer-events:auto;border-radius:50%;font-family:inherit;font-weight:bold;color:#f1e3c0;
+  border:4px solid #140a08;touch-action:none}
+#btnAct{right:calc(26px + env(safe-area-inset-right));bottom:24px;width:108px;height:108px;font-size:18px;
+  background:radial-gradient(circle at 35% 30%,#a42a2a,#5e1414)}
+#btnCraft{right:calc(150px + env(safe-area-inset-right));bottom:28px;width:74px;height:74px;font-size:14px;
+  background:radial-gradient(circle at 35% 30%,#6b5430,#3a2c16)}
+#pauseBtn{right:calc(14px + env(safe-area-inset-right));top:10px;width:42px;height:42px;font-size:15px;
+  background:rgba(14,9,6,.8)}
+
+/* Overlay */
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:20;
+  background:rgba(6,4,3,.86);padding:12px}
+.panel{background:#17100b;border:3px solid #3b2a1c;max-height:94%;overflow:auto;padding:16px 20px;max-width:560px;width:100%}
+.panel h2{margin:0 0 10px;font-size:20px;color:#f0c36a}
+button.big{font-family:inherit;font-weight:bold;font-size:17px;color:#f1e3c0;background:#7a1f1f;border:3px solid #140a08;
+  padding:12px 22px;margin:5px;border-radius:3px}
+button.alt{background:#33261a}
+button:disabled{opacity:.4}
+.rec{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2c1f15}
+.rec.no b{color:#8a7a62}
+.rec b{display:block;font-size:15px}
+.rec small{display:block;font-size:12px;color:#b9a888}
+.rec em{display:block;font-size:11px;color:#d8a07a;font-style:normal;margin-top:2px}
+.rec button{font-family:inherit;font-weight:bold;background:#4b6a2a;color:#f1e3c0;border:2px solid #140a08;padding:8px 14px;border-radius:3px}
+
+#title{display:flex;background:radial-gradient(ellipse at 50% 30%,#3a1812 0%,#0b0806 70%)}
+#title .wrap{display:flex;gap:26px;align-items:center;max-width:820px;width:100%}
+#title .l{flex:1;text-align:center}
+#title h1{margin:0;font-size:46px;line-height:1;letter-spacing:.06em;color:#c92a2a;
+  text-shadow:0 3px 0 #1a0505,0 0 22px rgba(201,42,42,.45)}
+#title h1 span{display:block;font-size:30px;color:#eadcb8;letter-spacing:.34em;margin-top:4px;text-shadow:0 2px 0 #000}
+#title p{font-size:13px;color:#b9a888;margin:10px 0 14px}
+#title .r{flex:1;max-height:84vh;overflow:auto}
+.perk{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #2c1f15;font-size:13px}
+.perk small{display:block;color:#b9a888;font-size:11px}
+.perk button{font-family:inherit;font-weight:bold;background:#6b5430;color:#f1e3c0;border:2px solid #140a08;padding:6px 10px;border-radius:3px;min-width:74px}
+.perk .own{color:#8fb06a;font-size:12px;min-width:74px;text-align:center}
+#death h1{margin:0 0 6px;font-size:34px;color:#c92a2a;text-align:center}
+#death p{text-align:center;margin:6px 0;font-size:15px}
+@media (max-height:420px){#title h1{font-size:34px}#title h1 span{font-size:22px}#title .wrap{gap:14px}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="dark"></div>
+<div id="hurt"></div>
+<div id="err"></div>
+
+<div id="hud">
+  <div id="bars">
+    <div class="bar"><i>Darah</i><b><u id="bH"></u></b></div>
+    <div class="bar"><i>Perut</i><b><u id="bF"></u></b></div>
+    <div class="bar"><i>Waras</i><b><u id="bS"></u></b></div>
+  </div>
+  <div id="dayBox"><span id="dayTxt">Hari 1</span><span id="mutTxt"></span></div>
+  <div id="toast"></div>
+  <div id="inv"></div>
+  <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+  <button class="hbtn" id="btnCraft">Buat</button>
+  <button class="hbtn" id="btnAct">Serang</button>
+  <button class="hbtn" id="pauseBtn">II</button>
+</div>
+
+<div class="ov" id="craft">
+  <div class="panel">
+    <h2>Buat Perlengkapan</h2>
+    <div id="recipes"></div>
+    <div style="text-align:right;margin-top:10px"><button class="big alt" id="craftClose">Tutup</button></div>
+  </div>
+</div>
+
+<div class="ov" id="pause">
+  <div class="panel" style="text-align:center;max-width:340px">
+    <h2>Jeda</h2>
+    <button class="big" id="resumeBtn">Lanjut</button><br>
+    <button class="big alt" id="menuBtn">Menu Utama</button>
+  </div>
+</div>
+
+<div class="ov" id="death">
+  <div class="panel" style="max-width:380px">
+    <h1>Kamu Mati</h1>
+    <div id="deathTxt"></div>
+    <div style="text-align:center;margin-top:10px">
+      <button class="big" id="againBtn">Coba Lagi</button>
+      <button class="big alt" id="toTitleBtn">Menu</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="title">
+  <div class="wrap">
+    <div class="l">
+      <h1>EXTINCT<span>DEAD</span></h1>
+      <p>Bertahan hidup di dunia yang sudah mati.<br>Mati sekali, mulai dari nol. Jiwa yang terkumpul tetap kamu bawa.</p>
+      <div id="statsTxt" style="font-size:13px;color:#d8a07a;margin-bottom:10px"></div>
+      <button class="big" id="startBtn">Mulai Bertahan</button><br>
+      <button class="big alt" id="quitBtn" style="font-size:13px;padding:8px 16px">Keluar</button>
+    </div>
+    <div class="r panel">
+      <h2>Berkah Jiwa</h2>
+      <div id="perks"></div>
+    </div>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
