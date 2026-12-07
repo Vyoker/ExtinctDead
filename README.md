@@ -10,6 +10,17 @@ Native Android (Kotlin) + game three.js di WebView.
 - Roguelike: mati = mulai dari nol, jiwa disimpan dan dipakai beli Berkah Jiwa
 - Mutator acak tiap run (Bulan Darah, Paceklik, Kabut Mayat)
 
+## Update 1.0.2
+- Workflow build baru: APK + AAB dalam satu run
+- Keystore permanen dari GitHub Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
+  `KEY_ALIAS`, `KEY_PASSWORD`) — tanda tangan stabil, update berikutnya
+  tidak perlu uninstall. Bila secret belum terisi, build jatuh ke keystore
+  debug (tetap hijau, tanda tangan beda tiap run).
+- Artefak run: `ExtinctDead-apk` (debug + release) dan `ExtinctDead-aab-release`
+  (AAB untuk upload Play Store). Tag `v*` juga merilis AAB ke GitHub Release.
+- Catatan: v1.0.0 / v1.0.1 masih ditandatangani debug, jadi instal pertama
+  v1.0.2 harus uninstall dulu. Sesudah itu update bisa menimpa langsung.
+
 ## Update 1.0.1
 - Peta berganti jadi kota Bandung: jalan raya, trotoar, taman Gasibu, 50+ bangunan
   (ruko, kantor, apartemen, rumah), mobil dan angkot mogok, pohon, kursi taman, batu
@@ -19,8 +30,9 @@ Native Android (Kotlin) + game three.js di WebView.
 - Mobil bisa digeledah untuk besi, makanan, dan perban
 
 ## Build
-Push ke GitHub, lalu buka tab Actions: workflow **Build APK** jalan otomatis
-dan menghasilkan artifact `ExtinctDead-apk`. Tag `v1.0.0` juga membuat Release.
+Push ke GitHub, lalu buka tab Actions: workflow **Build APK + AAB** jalan otomatis
+dan menghasilkan artifact `ExtinctDead-apk` dan `ExtinctDead-aab-release`.
+Tag `v1.0.0` juga membuat Release.
 
 ## Kontrol
 Joystick kiri = gerak. Tombol Serang (tahan) = serang / tebang / panen / masak.

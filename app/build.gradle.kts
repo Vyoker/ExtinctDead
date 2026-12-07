@@ -11,15 +11,32 @@ android {
         applicationId = "com.extinctdead"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
+    }
+
+    signingConfigs {
+        create("release") {
+            val keystoreFile = rootProject.file("keystore.keystore")
+            if (keystoreFile.exists()) {
+                storeFile = keystoreFile
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Ditandatangani debug key supaya APK release langsung bisa di-install
-            signingConfig = signingConfigs.getByName("debug")
+            // Keystore permanen (workflow v1.0.2) bila ada, kalau tidak ada
+            // jatuh ke debug supaya build tetap jalan dan APK bisa diinstal.
+            if (rootProject.file("keystore.keystore").exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
 
