@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: write
-  issues: write
 
 jobs:
   build:
@@ -36,12 +35,7 @@ jobs:
           test "$(stat -c%s app/src/main/assets/three.min.js)" -gt 100000
 
       - name: Build APK debug + release
-        run: |
-          set +e
-          gradle assembleDebug assembleRelease --stacktrace --no-daemon > /tmp/build.log 2>&1
-          CODE=$?
-          tail -n 40 /tmp/build.log
-          exit $CODE
+        run: gradle assembleDebug assembleRelease --stacktrace --no-daemon
 
       - name: Rapikan nama APK
         run: |
@@ -59,25 +53,3 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*.apk
-
-      - name: Tulis error ke Issue (kalau build gagal)
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          {
-            echo 'Log build APK gagal:'
-            echo
-            echo '```'
-            if [ -f /tmp/build.log ]; then
-              grep -E '^e: ' /tmp/build.log | head -n 40 || true
-              echo '---'
-              awk '/What went wrong:/{p=1} p{print} /Try:/{if(p) exit}' /tmp/build.log | head -n 40
-              echo '---'
-              grep -E "Dependency '|requires libraries|minCompileSdk|minSdk|issue.*found" /tmp/build.log | head -n 20 || true
-            else
-              echo 'build.log tidak ada - build gagal sebelum tahap gradle (cek step Unduh three.js).'
-            fi
-            echo '```'
-          } > /tmp/issue-body.txt
-          gh issue create --title 'Log build APK gagal' --body-file /tmp/issue-body.txt
