@@ -10,6 +10,19 @@ Native Android (Kotlin) + game three.js di WebView.
 - Roguelike: mati = mulai dari nol, jiwa disimpan dan dipakai beli Berkah Jiwa
 - Mutator acak tiap run (Bulan Darah, Paceklik, Kabut Mayat)
 
+## Update 1.0.3
+- Intro splash: video `intro.webm` diputar di tengah layar dengan latar hitam
+  sebelum game masuk, tidak bisa dilewati; tombol back dikunci selama intro.
+  Kalau video gagal diputar, game tetap lanjut ke menu setelah beberapa detik.
+- Menu ala Project Zomboid: homescreen `home.jpg` jadi latar penuh, menu teks
+  sederhana di kiri: Mulai Bertahan, Berkah Jiwa, Keluar. Berkah Jiwa membuka
+  panel di kanan; statistik di kiri bawah, versi di kanan bawah.
+- Cahaya obor: area terang di sekitar karakter ~2,3x lebih lebar; sprite di
+  sekitar karakter ikut terang dengan nuansa hangat (sebelumnya hanya lingkaran
+  yang melebar). Api unggun memakai efek yang sama.
+- Ikon aplikasi: logo Extinct Dead jadi ikon launcher.
+- Signing tetap keystore permanen v1.0.2 (tidak berubah).
+
 ## Update 1.0.2
 - Workflow build baru: APK + AAB dalam satu run
 - Keystore permanen dari GitHub Secrets (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
@@ -37,3 +50,4 @@ Tag `v1.0.0` juga membuat Release.
 ## Kontrol
 Joystick kiri = gerak. Tombol Serang (tahan) = serang / tebang / panen / masak.
 Tombol Buat = crafting. Ketuk item makanan/perban di bawah layar untuk memakainya.
+

@@ -325,7 +325,7 @@ function spr(m, w, h, x, z) { const s = new THREE.Mesh(geo(w, h), m); s.rotation
 /* ---------- State ---------- */
 let G = null, P = null, inv = {}, mut = MUTS[0];
 let R = [], Z = [], F = [], B = [], statics = [];
-let dark = 0, ovR = 150, nearFireD = 99, dirty = true, flash = 0, hv = -1, toastT = 0, actHeld = false, invT = 0, lastDay = 0;
+let dark = 0, lit = 0, ovR = 150, nearFireD = 99, dirty = true, flash = 0, hv = -1, toastT = 0, actHeld = false, invT = 0, lastDay = 0;
 const ct = { x: 0, z: 0 };
 const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
 const keys = {};
@@ -479,7 +479,7 @@ function newRun() {
   Object.assign(P, { x: 0, z: 2, hp: mx, max: mx, hun: 100, san: 100, axe: !!meta.perks.axe, weapon: meta.perks.spear ? 'spear' : 'fist', torch: meta.perks.torch ? 90 : 0, torchLit: false, cd: 0, dir: 'd', fi: 0, wt: 0, swing: 0 });
   inv = { wood: 0, stone: 0, grass: 0, berry: 0, can: meta.perks.food ? 3 : 0, meat: 0, cooked: 0, bandage: 0, scrap: 0 };
   for (let i = 0, c = 0; i < 100 && c < 10; i++) { const an = r() * 6.283, d = 16 + r() * 28, x = Math.cos(an) * d, z = 2 + Math.sin(an) * d; if (Math.abs(x) > 47 || Math.abs(z) > 47 || inBld(x, z, 1)) continue; spawnZ('walker', x, z); c++; }
-  ct.x = 0; ct.z = 2; lastDay = 1; dirty = true; actHeld = false;
+  ct.x = 0; ct.z = 2; lastDay = 1; dirty = true; actHeld = false; lit = 0;
   $('mutTxt').textContent = mut.n;
 }
 
@@ -610,10 +610,11 @@ function die() {
 function showTitle() {
   newRun(); G.menu = true;
   $('hud').style.display = 'none'; ['death', 'pause', 'craft'].forEach(i => $('' + i).style.display = 'none');
-  $('title').style.display = 'flex'; renderTitle();
+  $('dark').style.background = 'none'; $('hurt').style.opacity = 0; hv = -1; $('perkPanel').style.display = 'none';
+  $('title').style.display = 'block'; renderTitle();
 }
 function renderTitle() {
-  $('statsTxt').textContent = 'Jiwa: ' + meta.souls + '   Terbaik: ' + meta.best + ' hari   Percobaan: ' + meta.runs;
+  $('statsTxt').textContent = 'Jiwa ' + meta.souls + '  /  Terbaik hari ' + meta.best + '  /  Percobaan ' + meta.runs;
   const l = $('perks'); l.innerHTML = '';
   PERKS.forEach(p => {
     const row = document.createElement('div'); row.className = 'perk';
@@ -632,19 +633,20 @@ function startRun() {
 /* ---------- Siklus waktu & cahaya ---------- */
 function darkness(t) { if (t < .55) return 0; if (t < .65) return (t - .55) / .1; if (t < .9) return 1; return 1 - (t - .9) / .1; }
 function applyLight() {
-  const red = mut.red ? dark : 0;
-  const r = 1 - dark * .7 + red * .12, g = 1 - dark * .72 - red * .2, b = 1 - dark * .45 - red * .3;
+  const red = mut.red ? dark : 0, d = dark * (1 - .62 * lit), warm = lit * dark;
+  const r = 1 - d * .7 + red * .12 + warm * .1, g = 1 - d * .72 - red * .2 + warm * .04, b = 1 - d * .45 - red * .3;
   for (const m of tints) m.color.setRGB(r, g, b);
   const br = .6 * (1 - dark) + .03 * dark + red * .05, bg = .63 * (1 - dark) + .04 * dark, bb = .48 * (1 - dark) + .09 * dark;
   scene.background.setRGB(br, bg, bb); scene.fog.color.setRGB(br, bg, bb);
 }
 function overlay() {
   const ov = $('dark'); const sc = window.innerHeight / 380;
-  const tr = (150 + (P.torchLit ? 90 : 0) + (nearFireD < 7 ? 130 : 0)) * sc; ovR += (tr - ovR) * .08;
-  let a = dark * (mut.red ? .8 : .86); if (P.san < 30) a += .12 + .08 * Math.sin(G.time * 3);
+  const tr = (150 + 200 * lit) * sc; ovR += (tr - ovR) * .08;
+  let a = dark * (mut.red ? .8 : .86) * (1 - .12 * lit); if (P.san < 30) a += .12 + .08 * Math.sin(G.time * 3);
   if (a < .01) { ov.style.background = 'none'; return; }
-  const c = mut.red ? '34,0,6' : '3,5,22';
-  ov.style.background = 'radial-gradient(circle at 50% 56%,rgba(' + c + ',0) ' + (ovR * .6 | 0) + 'px,rgba(' + c + ',' + Math.min(.95, a).toFixed(2) + ') ' + (ovR * 1.9 | 0) + 'px)';
+  const c = mut.red ? '34,0,6' : '3,5,22', gl = (.22 * lit * dark).toFixed(2);
+  ov.style.background = 'radial-gradient(circle at 50% 48%,rgba(255,176,72,' + gl + ') 0,rgba(255,176,72,0) ' + (ovR * 1.15 | 0) + 'px),' +
+    'radial-gradient(circle at 50% 48%,rgba(' + c + ',0) ' + (ovR * .7 | 0) + 'px,rgba(' + c + ',' + Math.min(.95, a).toFixed(2) + ') ' + (ovR * 2 | 0) + 'px)';
 }
 
 /* ---------- Update ---------- */
@@ -679,6 +681,7 @@ function update(dt) {
 
   // torch
   P.torchLit = P.torch > 0 && dark > .2; P.tflame.visible = P.torchLit;
+  lit += ((P.torchLit ? 1 : (nearFireD < 7 ? .8 : 0)) - lit) * Math.min(1, dt * 4);
   if (P.torchLit) { P.torch -= dt; if (P.torch <= 0) { P.torch = 0; dirty = true; toast('Obor padam'); } }
 
   // api unggun
@@ -791,10 +794,10 @@ function loop(ts) {
   requestAnimationFrame(loop);
   const dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts;
   if (flash > 0) flash -= dt * 1.5;
-  if (G && !G.paused && !G.over && !G.menu) { update(dt); updateHud(); overlay(); }
-  else if (G && G.menu) { G.time += dt; dark = 0; ct.x = Math.sin(G.time * .1) * 6; ct.z = -8 + Math.cos(G.time * .1) * 3; $('dark').style.background = 'none'; }
+  if (!G || G.menu) return;
+  if (!G.paused && !G.over) { update(dt); updateHud(); overlay(); }
   applyLight();
-  ct.x += (P.x - ct.x) * Math.min(1, dt * 8) * (G && G.menu ? 0 : 1); ct.z += (P.z - ct.z) * Math.min(1, dt * 8) * (G && G.menu ? 0 : 1);
+  ct.x += (P.x - ct.x) * Math.min(1, dt * 8); ct.z += (P.z - ct.z) * Math.min(1, dt * 8);
   cam.position.set(ct.x, 14, ct.z + 10); cam.lookAt(ct.x, 0, ct.z);
   renderer.render(scene, cam);
 }
@@ -825,6 +828,8 @@ $('menuBtn').onclick = showTitle;
 $('startBtn').onclick = startRun;
 $('againBtn').onclick = startRun;
 $('toTitleBtn').onclick = showTitle;
+$('perkBtn').onclick = () => { const p = $('perkPanel'); p.style.display = p.style.display === 'block' ? 'none' : 'block'; };
+$('perkClose').onclick = () => { $('perkPanel').style.display = 'none'; };
 $('quitBtn').onclick = () => { if (BR && BR.quit) BR.quit(); };
 window.addEventListener('keydown', e => {
   keys[e.key] = true; if (e.key === ' ') { actHeld = true; e.preventDefault(); }
@@ -835,7 +840,9 @@ window.addEventListener('keyup', e => { keys[e.key] = false; if (e.key === ' ') 
 document.addEventListener('visibilitychange', () => { if (document.hidden) showPause(); });
 window.__pause = showPause;
 window.__back = function () {
+  if (!splashDone) return true;
   if (!G) return false;
+  if ($('perkPanel').style.display === 'block') { $('perkPanel').style.display = 'none'; return true; }
   if ($('craft').style.display === 'flex') { closeCraft(); return true; }
   if ($('pause').style.display === 'flex') { resume(); return true; }
   if ($('death').style.display === 'flex') { showTitle(); return true; }
@@ -843,7 +850,25 @@ window.__back = function () {
   showPause(); return true;
 };
 
+/* ---------- Intro splash (tidak bisa dilewati) ---------- */
+let splashDone = false;
+function endSplash() {
+  if (splashDone) return; splashDone = true;
+  const sp = $('splash'); sp.style.opacity = 0; setTimeout(() => { sp.style.display = 'none'; }, 600);
+  showTitle();
+}
+function startSplash() {
+  const v = $('introVid'); if (!v) { endSplash(); return; }
+  v.addEventListener('ended', endSplash); v.addEventListener('error', endSplash);
+  setTimeout(() => { if (!splashDone && !(v.currentTime > 0)) endSplash(); }, 4500);
+  setTimeout(endSplash, 12000);
+  try {
+    const p = v.play();
+    if (p && p.catch) p.catch(() => { v.muted = true; const q = v.play(); if (q && q.catch) q.catch(endSplash); });
+  } catch (e) { endSplash(); }
+}
+
 /* ---------- Mulai ---------- */
-showTitle();
 requestAnimationFrame(loop);
+startSplash();
 })();

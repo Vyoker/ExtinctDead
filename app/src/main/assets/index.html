@@ -63,21 +63,25 @@ button:disabled{opacity:.4}
 .rec em{display:block;font-size:11px;color:#d8a07a;font-style:normal;margin-top:2px}
 .rec button{font-family:inherit;font-weight:bold;background:#4b6a2a;color:#f1e3c0;border:2px solid #140a08;padding:8px 14px;border-radius:3px}
 
-#title{display:flex;background:radial-gradient(ellipse at 50% 30%,#3a1812 0%,#0b0806 70%)}
-#title .wrap{display:flex;gap:26px;align-items:center;max-width:820px;width:100%}
-#title .l{flex:1;text-align:center}
-#title h1{margin:0;font-size:46px;line-height:1;letter-spacing:.06em;color:#c92a2a;
-  text-shadow:0 3px 0 #1a0505,0 0 22px rgba(201,42,42,.45)}
-#title h1 span{display:block;font-size:30px;color:#eadcb8;letter-spacing:.34em;margin-top:4px;text-shadow:0 2px 0 #000}
-#title p{font-size:13px;color:#b9a888;margin:10px 0 14px}
-#title .r{flex:1;max-height:84vh;overflow:auto}
-.perk{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #2c1f15;font-size:13px}
-.perk small{display:block;color:#b9a888;font-size:11px}
-.perk button{font-family:inherit;font-weight:bold;background:#6b5430;color:#f1e3c0;border:2px solid #140a08;padding:6px 10px;border-radius:3px;min-width:74px}
-.perk .own{color:#8fb06a;font-size:12px;min-width:74px;text-align:center}
+#title{display:none;padding:0;background:#000 url(home.jpg) 50% 20%/cover no-repeat}
+#tmenu{position:absolute;left:max(8vw,calc(env(safe-area-inset-left) + 22px));top:52vh;display:flex;flex-direction:column;align-items:flex-start}
+#tmenu button{font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:none;border:0;color:#e9e6e0;
+  font-size:clamp(14px,4.3vh,22px);letter-spacing:.09em;text-transform:uppercase;padding:0;margin:0 0 clamp(8px,2.6vh,16px);
+  text-shadow:0 2px 6px #000,0 0 14px #000;text-align:left;min-height:clamp(30px,7vh,44px)}
+#tmenu button:active{color:#f2a33a}
+#tmenu button:active::before{content:'\25B8  '}
+#statsTxt{position:fixed;left:max(8vw,calc(env(safe-area-inset-left) + 22px));bottom:3vh;font:11px 'Segoe UI',Roboto,Arial,sans-serif;
+  letter-spacing:.06em;color:#9a948a;text-shadow:0 1px 3px #000}
+#verTxt{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:3vh;font:11px 'Segoe UI',Roboto,Arial,sans-serif;color:#8a857c;text-shadow:0 1px 3px #000}
+#perkPanel{display:none;position:absolute;right:max(3vw,env(safe-area-inset-right));top:6vh;bottom:6vh;width:min(46vw,430px);
+  background:rgba(8,6,5,.9);border:1px solid #4a3a2a;max-width:none;padding:14px 18px}
+#perkPanel h2{font-family:'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#f2a33a}
+#perkClose{font-family:'Segoe UI',Roboto,Arial,sans-serif;background:none;border:1px solid #4a3a2a;color:#e9e6e0;padding:8px 18px;
+  letter-spacing:.1em;text-transform:uppercase;font-size:12px;margin-top:10px}
+#splash{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .5s}
+#introVid{width:min(100vw,100vh);height:min(100vw,100vh);object-fit:contain;pointer-events:none;background:#000}
 #death h1{margin:0 0 6px;font-size:34px;color:#c92a2a;text-align:center}
 #death p{text-align:center;margin:6px 0;font-size:15px}
-@media (max-height:420px){#title h1{font-size:34px}#title h1 span{font-size:22px}#title .wrap{gap:14px}}
 </style>
 </head>
 <body>
@@ -129,20 +133,21 @@ button:disabled{opacity:.4}
 </div>
 
 <div class="ov" id="title">
-  <div class="wrap">
-    <div class="l">
-      <h1>EXTINCT<span>DEAD</span></h1>
-      <p>Bandung sudah mati. Bertahanlah di bawah bayang Gedung Sate.<br>Mati sekali, mulai dari nol. Jiwa yang terkumpul tetap kamu bawa.</p>
-      <div id="statsTxt" style="font-size:13px;color:#d8a07a;margin-bottom:10px"></div>
-      <button class="big" id="startBtn">Mulai Bertahan</button><br>
-      <button class="big alt" id="quitBtn" style="font-size:13px;padding:8px 16px">Keluar</button>
-    </div>
-    <div class="r panel">
-      <h2>Berkah Jiwa</h2>
-      <div id="perks"></div>
-    </div>
+  <div id="tmenu">
+    <button id="startBtn">Mulai Bertahan</button>
+    <button id="perkBtn">Berkah Jiwa</button>
+    <button id="quitBtn">Keluar</button>
+  </div>
+  <div id="statsTxt"></div>
+  <div id="verTxt">Versi 1.0.3 &middot; Bandung</div>
+  <div class="panel" id="perkPanel">
+    <h2>Berkah Jiwa</h2>
+    <div id="perks"></div>
+    <button id="perkClose">Tutup</button>
   </div>
 </div>
+
+<div id="splash"><video id="introVid" src="intro.webm" autoplay playsinline preload="auto"></video></div>
 
 <script src="three.min.js"></script>
 <script src="game.js"></script>
