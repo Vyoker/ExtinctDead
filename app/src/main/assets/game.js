@@ -334,8 +334,10 @@ var __v104timer = null;
 function __v104show() {
   var d = $('err'); if (!d) return;
   var nOk = Object.keys(__v104ok).length, nFail = window.__v104.fail.length;
+  var nPend = window.__v104.total - nOk - nFail;
   d.style.display = 'block'; d.style.pointerEvents = 'none';
-  if (nFail === 0) { d.style.background = '#1d4d1d'; d.textContent = 'PNG v1.0.4: ' + nOk + ' ok, 0 gagal'; }
+  if (nPend > 0) { d.style.background = '#400'; d.textContent = 'PNG v1.0.4: ' + nOk + ' ok, ' + nFail + ' gagal, ' + nPend + ' belum dimuat'; }
+  else if (nFail === 0) { d.style.background = '#1d4d1d'; d.textContent = 'PNG v1.0.4: ' + nOk + ' ok, 0 gagal'; }
   else { d.style.background = '#400'; d.textContent = 'PNG gagal (' + nFail + '): ' + window.__v104.fail[0]; }
 }
 function __v104settle() {
@@ -343,7 +345,7 @@ function __v104settle() {
   if (window.__v104.total > 0 && Object.keys(__v104ok).length + window.__v104.fail.length >= window.__v104.total) __v104show();
   else __v104timer = setTimeout(__v104show, 3000);
 }
-function loadImgInto(tex, path, rot) {
+function loadImgInto(tex, path, rot, shadow) {
   var img = new Image();
   img.onload = function () {
     if (!img.complete || !img.naturalWidth || !img.naturalHeight) {
@@ -358,6 +360,12 @@ function loadImgInto(tex, path, rot) {
       else og.drawImage(img, 0, 0, c.width, c.height);
       var g = c.getContext('2d');
       g.clearRect(0, 0, c.width, c.height);
+      if (shadow) { // bayangan tanah di dasar kanvas (seperti blob() lama);
+        // alpha 0.45 supaya lolos alphaTest 0.4 (blob lama 0.35 justru
+        // terbuang oleh alphaTest sehingga tidak kelihatan)
+        g.fillStyle = 'rgba(0,0,0,0.45)';
+        g.beginPath(); g.ellipse(c.width / 2, c.height - 4, c.width * 0.32, Math.max(3, c.height * 0.035), 0, 0, 7); g.fill();
+      }
       g.drawImage(off, 0, 0);
       tex.needsUpdate = true;
       if (!__v104ok[path]) { __v104ok[path] = 1; window.__v104.ok++; }
@@ -371,21 +379,22 @@ function loadImgInto(tex, path, rot) {
   var D = { d: 'front', u: 'back', l: 'left', r: 'right' };
   var CK = { me: 'player', z1: 'z1', z2: 'z2', z3: 'z3' };
   var jobs = [];
-  Object.keys(CK).forEach(function (k) { DIRS.forEach(function (d) { for (var f = 0; f < 3; f++) jobs.push({ t: CT[k][d][f], p: 'img/' + CK[k] + '-' + D[d] + '-' + f + '.png' }); }); });
-  for (var i = 0; i < T.b.length; i++) jobs.push({ t: T.b[i], p: 'img/building-' + (i % 4) + '.png' });
-  jobs.push({ t: T.sate, p: 'img/gedung-sate.png' });
-  jobs.push({ t: T.tree, p: 'img/tree.png' }); jobs.push({ t: T.rock, p: 'img/rock.png' });
-  jobs.push({ t: T.bush, p: 'img/bush.png' }); jobs.push({ t: T.crate, p: 'img/crate.png' });
-  jobs.push({ t: T.logs, p: 'img/logs.png' }); jobs.push({ t: T.flame, p: 'img/flame.png' });
-  jobs.push({ t: T.bench, p: 'img/bench.png' }); jobs.push({ t: T.becak, p: 'img/becak.png' });
-  T.cars.forEach(function (t, ci) { jobs.push({ t: t, p: 'img/' + (ci >= 3 ? 'angkot.png' : 'car.png') }); });
+  Object.keys(CK).forEach(function (k) { DIRS.forEach(function (d) { for (var f = 0; f < 3; f++) jobs.push({ t: CT[k][d][f], p: 'img/' + CK[k] + '-' + D[d] + '-' + f + '.png', s: 1 }); }); });
+  for (var i = 0; i < T.b.length; i++) jobs.push({ t: T.b[i], p: 'img/building-' + (i % 4) + '.png', s: 1 });
+  jobs.push({ t: T.sate, p: 'img/gedung-sate.png', s: 1 });
+  jobs.push({ t: T.tree, p: 'img/tree.png', s: 1 }); jobs.push({ t: T.rock, p: 'img/rock.png', s: 1 });
+  jobs.push({ t: T.bush, p: 'img/bush.png', s: 1 }); jobs.push({ t: T.crate, p: 'img/crate.png', s: 1 });
+  jobs.push({ t: T.logs, p: 'img/logs.png', s: 1 }); jobs.push({ t: T.flame, p: 'img/flame.png' });
+  jobs.push({ t: T.bench, p: 'img/bench.png', s: 1 }); jobs.push({ t: T.becak, p: 'img/becak.png', s: 1 });
+  T.cars.forEach(function (t, ci) { jobs.push({ t: t, p: 'img/' + (ci >= 3 ? 'angkot.png' : 'car.png'), s: 1 }); });
   jobs.push({ t: gTex, p: 'img/tile-grass.png' }); jobs.push({ t: lawnTex, p: 'img/tile-grass.png' });
   jobs.push({ t: roadH, p: 'img/tile-asphalt.png', r: Math.PI / 2 }); // putar 90 derajat: garis lajur jadi horizontal
   jobs.push({ t: roadV, p: 'img/tile-asphalt.png' });
   jobs.push({ t: swTex, p: 'img/tile-sidewalk.png' });
   var seen = {}; jobs.forEach(function (j) { seen[j.p] = 1; });
   window.__v104.total = Object.keys(seen).length; // 66 file PNG unik
-  jobs.forEach(function (j) { loadImgInto(j.t, j.p, j.r); });
+  jobs.forEach(function (j) { loadImgInto(j.t, j.p, j.r, j.s); });
+  __v104settle(); // mulai timer 3 detik walau tidak ada callback gambar yang kembali
 })();
 
 
@@ -420,8 +429,8 @@ const RD = {
   becak: { m: 'becak', w: 3.3, h: 1.65, hp: 1, rad: 1.1, solid: 1 }
 };
 const ZT = {
-  walker: { hp: 6, sp: 1.7, dmg: 8, det: 11, m: 'z1', s: 1, cd: 1.1 },
-  runner: { hp: 4, sp: 3.5, dmg: 6, det: 14, m: 'z2', s: .92, cd: .9 },
+  walker: { hp: 6, sp: 1.7, dmg: 8, det: 11, m: 'z1', s: 1.12, cd: 1.1 },
+  runner: { hp: 4, sp: 3.5, dmg: 6, det: 14, m: 'z2', s: 1.02, cd: .9 },
   brute: { hp: 22, sp: 1.5, dmg: 20, det: 11, m: 'z3', s: 1.45, cd: 1.6 }
 };
 
@@ -798,7 +807,7 @@ function update(dt) {
     if (dist < 1.15 && z.cd <= 0 && z.stun <= 0 && !G.over) { hurt(z.d.dmg, 'zombie'); z.cd = z.d.cd; }
     const m = z.mesh, mv = Math.abs(vx) + Math.abs(vz) > .2;
     if (dist < 1.6) z.dir = dirFrom(dx, dz); else if (mv) z.dir = dirFrom(vx, vz);
-    if (mv) z.aw += dt * 7; z.fi = mv ? CYC[Math.floor(z.aw) % 4] : 0;
+    if (mv) z.aw += dt * 7; z.fi = mv ? CYC[Math.floor(z.aw) % 4] : 1;
     m.material = MC[z.d.m][z.dir][z.fi];
     m.position.set(z.x, 0, z.z); m.rotation.z = 0;
   }
@@ -833,7 +842,7 @@ function update(dt) {
 
   // pemain
   const pm = P.mesh; P.swing -= dt;
-  if (moving) P.wt += dt * 8; P.fi = moving ? CYC[Math.floor(P.wt) % 4] : 0;
+  if (moving) P.wt += dt * 8; P.fi = moving ? CYC[Math.floor(P.wt) % 4] : 1;
   pm.material = MC.me[P.dir][P.fi];
   const lunge = P.swing > 0 ? Math.sin(Math.min(1, P.swing / .2) * Math.PI) * .35 : 0;
   pm.position.set(P.x + DV[P.dir][0] * lunge, 0, P.z + DV[P.dir][1] * lunge); pm.rotation.z = 0;

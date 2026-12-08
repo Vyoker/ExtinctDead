@@ -10,6 +10,31 @@ Native Android (Kotlin) + game three.js di WebView.
 - Roguelike: mati = mulai dari nol, jiwa disimpan dan dipakai beli Berkah Jiwa
 - Mutator acak tiap run (Bulan Darah, Paceklik, Kabut Mayat)
 
+## Fix 3 (versionCode 7, versionName tetap 1.0.4)
+- versionCode naik 6 -> 7 karena fix1 (code 6) sudah terinstal di HP,
+  supaya HP pasti menerima update ini.
+- Bercak putih di bangunan: latar dihapus pakai flood-fill dari tepi
+  (bukan ambang global) + "layar" putih di sela antar gedung dihapus
+  eksplisit; jendela putih di dalam gedung tetap utuh. Asap/kabut di sisi
+  gedung ikut hilang.
+- Gubuk/warung tidak lagi terasa terbang: semua sprite ditempel ke BAWAH
+  kanvas (kaki/dasar menyentuh tepi bawah) dan `loadImgInto` menggambar
+  bayangan tanah (elips gelap) di dasar tekstur sebelum PNG — kecuali
+  tile dan api.
+- Zombie lebih besar: frame zombie diisi penuh sampai tinggi 102/108
+  (pemain 103/108) + skala walker 1 -> 1.12, runner 0.92 -> 1.02
+  (brute tetap 1.45). HP/speed/damage tidak berubah.
+- Pose diam: saat tidak bergerak, pemain dan zombie memakai frame 1
+  (paling tegak, kaki rapat), bukan frame 0 yang mengangkat kaki.
+
+## Fix 2 (versionCode tetap 6, versionName tetap 1.0.4)
+- Teks versi di menu diubah dari "Versi 1.0.3" menjadi "Versi 1.0.4"
+  (`index.html`), supaya build yang terinstal bisa dibedakan dari menu.
+- Strip status PNG kini selalu tampil: timer 3 detik dimulai walau tidak
+  ada satu pun callback gambar yang kembali, dan kalau masih ada file
+  yang menggantung teksnya "PNG v1.0.4: X ok, Y gagal, Z belum dimuat"
+  (merah).
+
 ## Perbaikan 1.0.4 (hotfix, versionCode 6, versionName tetap 1.0.4)
 - Perbaiki bug render v1.0.4 (code 5): pemain hilang, gedung jadi kotak
   hitam, tanah gelap tanpa tekstur di HP. Penyebab: (1) WebView memblokir
