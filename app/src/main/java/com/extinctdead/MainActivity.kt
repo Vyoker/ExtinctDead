@@ -77,6 +77,11 @@ class MainActivity : Activity() {
             javaScriptEnabled = true
             domStorageEnabled = true
             allowFileAccess = true
+            // v1.0.4 fix: tanpa ini WebView memblokir pemuatan gambar file://
+            // lewat JavaScript (new Image) di game.js, sehingga semua PNG
+            // v1.0.4 gagal dimuat dan tekstur jadi kosong/hitam.
+            allowFileAccessFromFileURLs = true
+            allowUniversalAccessFromFileURLs = true
             mediaPlaybackRequiresUserGesture = false
             cacheMode = WebSettings.LOAD_DEFAULT
             setSupportZoom(false)

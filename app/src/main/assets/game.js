@@ -321,40 +321,71 @@ const swMat = new THREE.MeshBasicMaterial({ map: swTex }); tints.push(swMat);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), gMat); ground.rotation.x = -Math.PI / 2; scene.add(ground);
 
 /* ---------- Tekstur PNG v1.0.4 (Bandung Hujan Ink Noir) ---------- */
-/* PNG digambar ke atas canvas tekstur procedural yang sudah ada: kalau
-   PNG gagal dimuat, gambar procedural lama tetap dipakai (fallback),
-   game tidak blank. Arah kanan/kiri karakter memakai file terpisah
-   (tidak mirror lagi). Status load: window.__v104 = {ok, fail}. */
-window.__v104 = { ok: 0, fail: [] };
+/* PNG digambar ke atas canvas tekstur procedural yang sudah ada.
+   AMAN: gambar baru digambar dulu ke canvas offscreen dan dicek valid
+   (complete + naturalWidth/Height > 0) SEBELUM canvas tekstur disentuh.
+   Kalau PNG gagal / kosong / diblokir WebView, canvas tekstur TIDAK
+   berubah — gambar procedural lama tetap tampil, game tidak blank.
+   Arah kanan/kiri karakter memakai file terpisah (tidak mirror lagi).
+   Status load tampil di layar (#err): window.__v104 = {ok, fail, total}. */
+window.__v104 = { ok: 0, fail: [], total: 0 };
+var __v104ok = {};
+var __v104timer = null;
+function __v104show() {
+  var d = $('err'); if (!d) return;
+  var nOk = Object.keys(__v104ok).length, nFail = window.__v104.fail.length;
+  d.style.display = 'block'; d.style.pointerEvents = 'none';
+  if (nFail === 0) { d.style.background = '#1d4d1d'; d.textContent = 'PNG v1.0.4: ' + nOk + ' ok, 0 gagal'; }
+  else { d.style.background = '#400'; d.textContent = 'PNG gagal (' + nFail + '): ' + window.__v104.fail[0]; }
+}
+function __v104settle() {
+  if (__v104timer) clearTimeout(__v104timer);
+  if (window.__v104.total > 0 && Object.keys(__v104ok).length + window.__v104.fail.length >= window.__v104.total) __v104show();
+  else __v104timer = setTimeout(__v104show, 3000);
+}
 function loadImgInto(tex, path, rot) {
-  const img = new Image();
+  var img = new Image();
   img.onload = function () {
+    if (!img.complete || !img.naturalWidth || !img.naturalHeight) {
+      if (window.__v104.fail.indexOf(path) < 0) window.__v104.fail.push(path);
+      __v104settle(); return;
+    }
     try {
-      const c = tex.image, g = c.getContext('2d');
+      var c = tex.image;
+      var off = document.createElement('canvas'); off.width = c.width; off.height = c.height;
+      var og = off.getContext('2d');
+      if (rot) { og.save(); og.translate(c.width / 2, c.height / 2); og.rotate(rot); og.drawImage(img, -c.height / 2, -c.width / 2, c.height, c.width); og.restore(); }
+      else og.drawImage(img, 0, 0, c.width, c.height);
+      var g = c.getContext('2d');
       g.clearRect(0, 0, c.width, c.height);
-      if (rot) { g.save(); g.translate(c.width / 2, c.height / 2); g.rotate(rot); g.drawImage(img, -c.height / 2, -c.width / 2, c.height, c.width); g.restore(); }
-      else g.drawImage(img, 0, 0, c.width, c.height);
-      tex.needsUpdate = true; window.__v104.ok++;
-    } catch (e) { window.__v104.fail.push(path); }
+      g.drawImage(off, 0, 0);
+      tex.needsUpdate = true;
+      if (!__v104ok[path]) { __v104ok[path] = 1; window.__v104.ok++; }
+    } catch (e) { if (window.__v104.fail.indexOf(path) < 0) window.__v104.fail.push(path); }
+    __v104settle();
   };
-  img.onerror = function () { window.__v104.fail.push(path); };
+  img.onerror = function () { if (window.__v104.fail.indexOf(path) < 0) window.__v104.fail.push(path); __v104settle(); };
   img.src = path;
 }
 (function () {
-  const D = { d: 'front', u: 'back', l: 'left', r: 'right' };
-  const CK = { me: 'player', z1: 'z1', z2: 'z2', z3: 'z3' };
-  Object.keys(CK).forEach(k => { DIRS.forEach(d => { for (let f = 0; f < 3; f++) loadImgInto(CT[k][d][f], 'img/' + CK[k] + '-' + D[d] + '-' + f + '.png'); }); });
-  for (let i = 0; i < T.b.length; i++) loadImgInto(T.b[i], 'img/building-' + (i % 4) + '.png');
-  loadImgInto(T.sate, 'img/gedung-sate.png');
-  loadImgInto(T.tree, 'img/tree.png'); loadImgInto(T.rock, 'img/rock.png');
-  loadImgInto(T.bush, 'img/bush.png'); loadImgInto(T.crate, 'img/crate.png');
-  loadImgInto(T.logs, 'img/logs.png'); loadImgInto(T.flame, 'img/flame.png');
-  loadImgInto(T.bench, 'img/bench.png'); loadImgInto(T.becak, 'img/becak.png');
-  T.cars.forEach((t, i) => loadImgInto(t, 'img/' + (i >= 3 ? 'angkot.png' : 'car.png')));
-  loadImgInto(gTex, 'img/tile-grass.png'); loadImgInto(lawnTex, 'img/tile-grass.png');
-  loadImgInto(roadH, 'img/tile-asphalt.png', Math.PI / 2); // putar 90 derajat: garis lajur jadi horizontal
-  loadImgInto(roadV, 'img/tile-asphalt.png');
-  loadImgInto(swTex, 'img/tile-sidewalk.png');
+  var D = { d: 'front', u: 'back', l: 'left', r: 'right' };
+  var CK = { me: 'player', z1: 'z1', z2: 'z2', z3: 'z3' };
+  var jobs = [];
+  Object.keys(CK).forEach(function (k) { DIRS.forEach(function (d) { for (var f = 0; f < 3; f++) jobs.push({ t: CT[k][d][f], p: 'img/' + CK[k] + '-' + D[d] + '-' + f + '.png' }); }); });
+  for (var i = 0; i < T.b.length; i++) jobs.push({ t: T.b[i], p: 'img/building-' + (i % 4) + '.png' });
+  jobs.push({ t: T.sate, p: 'img/gedung-sate.png' });
+  jobs.push({ t: T.tree, p: 'img/tree.png' }); jobs.push({ t: T.rock, p: 'img/rock.png' });
+  jobs.push({ t: T.bush, p: 'img/bush.png' }); jobs.push({ t: T.crate, p: 'img/crate.png' });
+  jobs.push({ t: T.logs, p: 'img/logs.png' }); jobs.push({ t: T.flame, p: 'img/flame.png' });
+  jobs.push({ t: T.bench, p: 'img/bench.png' }); jobs.push({ t: T.becak, p: 'img/becak.png' });
+  T.cars.forEach(function (t, ci) { jobs.push({ t: t, p: 'img/' + (ci >= 3 ? 'angkot.png' : 'car.png') }); });
+  jobs.push({ t: gTex, p: 'img/tile-grass.png' }); jobs.push({ t: lawnTex, p: 'img/tile-grass.png' });
+  jobs.push({ t: roadH, p: 'img/tile-asphalt.png', r: Math.PI / 2 }); // putar 90 derajat: garis lajur jadi horizontal
+  jobs.push({ t: roadV, p: 'img/tile-asphalt.png' });
+  jobs.push({ t: swTex, p: 'img/tile-sidewalk.png' });
+  var seen = {}; jobs.forEach(function (j) { seen[j.p] = 1; });
+  window.__v104.total = Object.keys(seen).length; // 66 file PNG unik
+  jobs.forEach(function (j) { loadImgInto(j.t, j.p, j.r); });
 })();
 
 

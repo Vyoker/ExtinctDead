@@ -10,6 +10,25 @@ Native Android (Kotlin) + game three.js di WebView.
 - Roguelike: mati = mulai dari nol, jiwa disimpan dan dipakai beli Berkah Jiwa
 - Mutator acak tiap run (Bulan Darah, Paceklik, Kabut Mayat)
 
+## Perbaikan 1.0.4 (hotfix, versionCode 6, versionName tetap 1.0.4)
+- Perbaiki bug render v1.0.4 (code 5): pemain hilang, gedung jadi kotak
+  hitam, tanah gelap tanpa tekstur di HP. Penyebab: (1) WebView memblokir
+  pemuatan gambar file:// lewat JavaScript, (2) pemuat PNG menghapus
+  gambar procedural lama sebelum gambar baru dipastikan valid, jadi
+  fallback ikut hilang.
+- `MainActivity.kt`: tambah `allowFileAccessFromFileURLs = true` dan
+  `allowUniversalAccessFromFileURLs = true` di WebSettings.
+- `game.js` (`loadImgInto`): gambar baru dicek valid dulu
+  (`complete` + `naturalWidth/Height > 0`) dan digambar ke canvas
+  offscreen; canvas tekstur baru disentuh setelah gambar dipastikan
+  bagus. Kalau gagal, gambar procedural lama tetap tampil.
+- Status pemuatan PNG kini tampil di layar game (atas, tidak menghalangi
+  tombol): "PNG v1.0.4: 66 ok, 0 gagal" (hijau) atau "PNG gagal (n): ..."
+  (merah, nama file pertama).
+- versionCode naik 5 -> 6 supaya APK baru diterima HP sebagai update
+  yang menimpa APK v1.0.4 code 5 yang rusak; versionName tetap 1.0.4.
+- Signing tetap keystore permanen v1.0.2 (tidak berubah).
+
 ## Update 1.0.4
 - Visual overhaul "Bandung Hujan Ink Noir" (mirip Project Zomboid, gaya
   sendiri): semua sprite digambar ulang — pemain, 3 zombie, 4 bangunan,
