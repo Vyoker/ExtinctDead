@@ -10,6 +10,18 @@ Native Android (Kotlin) + game three.js di WebView.
 - Roguelike: mati = mulai dari nol, jiwa disimpan dan dipakai beli Berkah Jiwa
 - Mutator acak tiap run (Bulan Darah, Paceklik, Kabut Mayat)
 
+## Update 1.0.4
+- Visual overhaul "Bandung Hujan Ink Noir" (mirip Project Zomboid, gaya
+  sendiri): semua sprite digambar ulang — pemain, 3 zombie, 4 bangunan,
+  Gedung Sate, pohon/batu/semak, peti/kayu/api unggun/bangku, sedan,
+  angkot, becak, dan tile tanah/jalan/trotoar.
+- Sprite lama yang digambar lewat kode (`cv()`) tetap ada sebagai
+  fallback: kalau ada PNG yang gagal dimuat, gambar lama yang tampil,
+  game tidak blank.
+- Angkot punya easter egg: nomor 21 dan plat B 1997.
+- Becak rusak kini muncul di pinggir jalan dan bisa digeledah.
+- Signing tetap keystore permanen v1.0.2 (tidak berubah).
+
 ## Update 1.0.3
 - Intro splash: video `intro.webm` diputar di tengah layar dengan latar hitam
   sebelum game masuk, tidak bisa dilewati; tombol back dikunci selama intro.

@@ -213,6 +213,8 @@ T.bench = cv(64, 40, g => {
   g.beginPath(); g.rect(6, 16, 52, 6); outlined(g, '#8a6a3e', 3); g.beginPath(); g.rect(6, 6, 52, 6); outlined(g, '#8a6a3e', 3);
 });
 
+T.becak = cv(128, 64, g => {}); // v1.0.4: becak (PNG digambar ke canvas ini saat load)
+
 /* ----- Bangunan kota ----- */
 function drawB(g, style, pal, seed) {
   const r = rng(seed); blob(g, 96, 236, 92, 6, .4);
@@ -306,7 +308,7 @@ function mat(tex, tint) {
   if (tint !== false) tints.push(m); return m;
 }
 const M = {};
-['tree', 'rock', 'grass', 'bush', 'bush0', 'crate', 'crate0', 'logs', 'bench'].forEach(k => M[k] = mat(T[k]));
+['tree', 'rock', 'grass', 'bush', 'bush0', 'crate', 'crate0', 'logs', 'bench', 'becak'].forEach(k => M[k] = mat(T[k]));
 M.cars = T.cars.map(t => mat(t));
 const MC = {};
 Object.keys(CT).forEach(k => { MC[k] = {}; DIRS.forEach(d => { MC[k][d] = CT[k][d].map(t => mat(t)); }); });
@@ -317,6 +319,44 @@ const roadHMat = new THREE.MeshBasicMaterial({ map: roadH }); tints.push(roadHMa
 const roadVMat = new THREE.MeshBasicMaterial({ map: roadV }); tints.push(roadVMat);
 const swMat = new THREE.MeshBasicMaterial({ map: swTex }); tints.push(swMat);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), gMat); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+
+/* ---------- Tekstur PNG v1.0.4 (Bandung Hujan Ink Noir) ---------- */
+/* PNG digambar ke atas canvas tekstur procedural yang sudah ada: kalau
+   PNG gagal dimuat, gambar procedural lama tetap dipakai (fallback),
+   game tidak blank. Arah kanan/kiri karakter memakai file terpisah
+   (tidak mirror lagi). Status load: window.__v104 = {ok, fail}. */
+window.__v104 = { ok: 0, fail: [] };
+function loadImgInto(tex, path, rot) {
+  const img = new Image();
+  img.onload = function () {
+    try {
+      const c = tex.image, g = c.getContext('2d');
+      g.clearRect(0, 0, c.width, c.height);
+      if (rot) { g.save(); g.translate(c.width / 2, c.height / 2); g.rotate(rot); g.drawImage(img, -c.height / 2, -c.width / 2, c.height, c.width); g.restore(); }
+      else g.drawImage(img, 0, 0, c.width, c.height);
+      tex.needsUpdate = true; window.__v104.ok++;
+    } catch (e) { window.__v104.fail.push(path); }
+  };
+  img.onerror = function () { window.__v104.fail.push(path); };
+  img.src = path;
+}
+(function () {
+  const D = { d: 'front', u: 'back', l: 'left', r: 'right' };
+  const CK = { me: 'player', z1: 'z1', z2: 'z2', z3: 'z3' };
+  Object.keys(CK).forEach(k => { DIRS.forEach(d => { for (let f = 0; f < 3; f++) loadImgInto(CT[k][d][f], 'img/' + CK[k] + '-' + D[d] + '-' + f + '.png'); }); });
+  for (let i = 0; i < T.b.length; i++) loadImgInto(T.b[i], 'img/building-' + (i % 4) + '.png');
+  loadImgInto(T.sate, 'img/gedung-sate.png');
+  loadImgInto(T.tree, 'img/tree.png'); loadImgInto(T.rock, 'img/rock.png');
+  loadImgInto(T.bush, 'img/bush.png'); loadImgInto(T.crate, 'img/crate.png');
+  loadImgInto(T.logs, 'img/logs.png'); loadImgInto(T.flame, 'img/flame.png');
+  loadImgInto(T.bench, 'img/bench.png'); loadImgInto(T.becak, 'img/becak.png');
+  T.cars.forEach((t, i) => loadImgInto(t, 'img/' + (i >= 3 ? 'angkot.png' : 'car.png')));
+  loadImgInto(gTex, 'img/tile-grass.png'); loadImgInto(lawnTex, 'img/tile-grass.png');
+  loadImgInto(roadH, 'img/tile-asphalt.png', Math.PI / 2); // putar 90 derajat: garis lajur jadi horizontal
+  loadImgInto(roadV, 'img/tile-asphalt.png');
+  loadImgInto(swTex, 'img/tile-sidewalk.png');
+})();
+
 
 const PG = {};
 function geo(w, h) { const k = w + 'x' + h; if (!PG[k]) { const g = new THREE.PlaneGeometry(w, h); g.translate(0, h / 2, 0); PG[k] = g; } return PG[k]; }
@@ -345,7 +385,8 @@ const RD = {
   bush: { m: 'bush', w: 1.8, h: 1.7, hp: 1, rad: 0, solid: 0 },
   crate: { m: 'crate', w: 1.5, h: 1.33, hp: 1, rad: .7, solid: 1 },
   car: { m: 'car', w: 3.3, h: 1.65, hp: 1, rad: 1.1, solid: 1 },
-  bench: { m: 'bench', w: 1.5, h: .94, hp: 1, rad: .6, solid: 1 }
+  bench: { m: 'bench', w: 1.5, h: .94, hp: 1, rad: .6, solid: 1 },
+  becak: { m: 'becak', w: 3.3, h: 1.65, hp: 1, rad: 1.1, solid: 1 }
 };
 const ZT = {
   walker: { hp: 6, sp: 1.7, dmg: 8, det: 11, m: 'z1', s: 1, cd: 1.1 },
@@ -450,6 +491,13 @@ function genWorld(r) {
     if (rd.h) { x = (r() * 2 - 1) * 46; z = (rd.z0 + rd.z1) / 2 + (r() < .5 ? -1.3 : 1.3); } else { z = (r() * 2 - 1) * 46; x = (rd.x0 + rd.x1) / 2 + (r() < .5 ? -1.3 : 1.3); }
     if (Math.hypot(x, z - 2) < 7 || solidNear(x, z, 3.4)) continue; addRes('car', x, z, r); c++;
   }
+  // becak rusak di pinggir jalan (v1.0.4)
+  for (let i = 0, c = 0; i < 120 && c < 4; i++) {
+    const rd = ROADS[Math.floor(r() * ROADS.length)]; let x, z;
+    if (rd.h) { x = (r() * 2 - 1) * 46; z = (rd.z0 + rd.z1) / 2 + (r() < .5 ? -2.6 : 2.6); }
+    else { z = (r() * 2 - 1) * 46; x = (rd.x0 + rd.x1) / 2 + (r() < .5 ? -2.6 : 2.6); }
+    if (Math.hypot(x, z - 2) < 7 || solidNear(x, z, 3)) continue; addRes('becak', x, z, r); c++;
+  }
   scatter('tree', 28, r, { sp: 2.5 }); scatter('rock', 32, r, { sp: 2 }); scatter('grass', 75, r, { sp: .5 });
   scatter('bush', 22, r, { sp: 1.5 }); scatter('crate', 8, r, { sp: 2 });
   // sekitar titik mulai (taman)
@@ -518,7 +566,7 @@ function useRes(r) {
     r.show = false; r.ready = false; r.t = 70; add('grass', 1);
   } else if (r.type === 'bush') {
     r.ready = false; r.t = 100; r.mesh.material = M.bush0; add('berry', 2);
-  } else if (r.type === 'crate' || r.type === 'car') {
+  } else if (r.type === 'crate' || r.type === 'car' || r.type === 'becak') {
     r.ready = false; if (r.type === 'crate') r.mesh.material = M.crate0; const L = mut.loot;
     add('scrap', 1 + Math.floor(Math.random() * 3));
     if (Math.random() < .5 * L) add('can', 1);
