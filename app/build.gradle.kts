@@ -11,8 +11,8 @@ android {
         applicationId = "com.extinctdead"
         minSdk = 24
         targetSdk = 34
-        versionCode = 8
-        versionName = "2.0.0"
+        versionCode = 9
+        versionName = "2.0.1"
     }
 
     signingConfigs {

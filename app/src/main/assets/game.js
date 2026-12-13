@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   EXTINCT DEAD v2.0.0 — arena brawler isometrik
+   EXTINCT DEAD v2.0.1 — arena brawler isometrik
    Aset: model Blender (GLB) dimainkan real-time oleh Three.js.
    Arsitektur zona: dunia dibagi zona-zona modular (ruangan,
    lantai, jalan, distrik) yang dimuat/dibuang satu per satu.
@@ -93,10 +93,16 @@ function parseGLB(buffer) {
   return root;
 }
 function loadGLB(url) {
-  return fetch(url).then(r => {
-    if (!r.ok) throw new Error('Gagal memuat ' + url);
-    return r.arrayBuffer();
-  }).then(parseGLB);
+  // WebView Android memblokir fetch ke file:// (Failed to fetch),
+  // jadi model GLB tertanam base64 di models.js dan di-decode di sini.
+  const nama = url.split('/').pop();
+  const b64 = (window.MODEL_B64 || {})[nama];
+  if (!b64) return Promise.reject(new Error('Model tidak ditemukan: ' + nama));
+  const bin = atob(b64);
+  const buf = new ArrayBuffer(bin.length);
+  const view = new Uint8Array(buf);
+  for (let i = 0; i < bin.length; i++) view[i] = bin.charCodeAt(i);
+  return Promise.resolve(parseGLB(buf));
 }
 
 // ---------- Data zona (fondasi open world) ----------
