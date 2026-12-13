@@ -1,153 +1,82 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Extinct Dead</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Extinct Dead v2.0.0</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-html,body{margin:0;height:100%;background:#0b0806;overflow:hidden;touch-action:none;
-  font-family:Georgia,'Times New Roman',serif;color:#eadcb8}
-#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
-#dark,#hurt{position:fixed;inset:0;pointer-events:none}
-#hurt{background:radial-gradient(circle,rgba(0,0,0,0) 35%,rgba(170,0,0,.75));opacity:0;transition:opacity .2s}
-#err{position:fixed;left:8px;right:8px;top:8px;z-index:99;display:none;background:#400;color:#fff;padding:10px;font:13px monospace}
-
-/* HUD */
-#hud{position:fixed;inset:0;display:none;pointer-events:none;
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-#bars{position:absolute;left:14px;top:10px;display:flex;flex-direction:column;gap:5px}
-.bar{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.04em}
-.bar i{font-style:normal;width:44px;text-align:right;opacity:.9}
-.bar b{display:block;width:120px;height:11px;background:rgba(10,6,4,.7);border:2px solid #0b0806;border-radius:2px;overflow:hidden}
-.bar u{display:block;height:100%;width:100%;transition:width .15s}
-#bH{background:#b3262b}#bF{background:#c98a2b}#bS{background:#6a58b8}
-#dayBox{position:absolute;left:50%;top:8px;transform:translateX(-50%);text-align:center;text-shadow:0 2px 3px #000}
-#dayTxt{display:block;font-size:19px;font-weight:bold}
-#mutTxt{display:block;font-size:11px;color:#d8a07a}
-#toast{position:absolute;left:50%;top:60px;transform:translateX(-50%);opacity:0;transition:opacity .25s;
-  background:rgba(10,6,4,.78);padding:5px 12px;border-radius:3px;font-size:13px;white-space:nowrap}
-#inv{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:5px;
-  justify-content:center;max-width:44%}
-.chip{background:rgba(14,9,6,.82);border:2px solid #3b2a1c;padding:4px 8px;font-size:12px;border-radius:3px}
-.chip b{color:#f0c36a}
-.chip.eq{border-color:#5b6b3a;color:#bcd08a}
-#inv .use{pointer-events:auto;border-color:#a3722f;background:rgba(48,28,12,.9)}
-#hud #joyZone{position:absolute;left:0;bottom:0;width:48%;height:72%;pointer-events:auto}
-#joyBase{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;
-  border:3px solid rgba(234,220,184,.35);background:rgba(10,6,4,.25);display:none}
-#joyKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;
-  background:rgba(234,220,184,.5);border:3px solid rgba(10,6,4,.7)}
-.hbtn{position:absolute;pointer-events:auto;border-radius:50%;font-family:inherit;font-weight:bold;color:#f1e3c0;
-  border:4px solid #140a08;touch-action:none}
-#btnAct{right:calc(26px + env(safe-area-inset-right));bottom:24px;width:108px;height:108px;font-size:18px;
-  background:radial-gradient(circle at 35% 30%,#a42a2a,#5e1414)}
-#btnCraft{right:calc(150px + env(safe-area-inset-right));bottom:28px;width:74px;height:74px;font-size:14px;
-  background:radial-gradient(circle at 35% 30%,#6b5430,#3a2c16)}
-#pauseBtn{right:calc(14px + env(safe-area-inset-right));top:10px;width:42px;height:42px;font-size:15px;
-  background:rgba(14,9,6,.8)}
-
-/* Overlay */
-.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:20;
-  background:rgba(6,4,3,.86);padding:12px}
-.panel{background:#17100b;border:3px solid #3b2a1c;max-height:94%;overflow:auto;padding:16px 20px;max-width:560px;width:100%}
-.panel h2{margin:0 0 10px;font-size:20px;color:#f0c36a}
-button.big{font-family:inherit;font-weight:bold;font-size:17px;color:#f1e3c0;background:#7a1f1f;border:3px solid #140a08;
-  padding:12px 22px;margin:5px;border-radius:3px}
-button.alt{background:#33261a}
-button:disabled{opacity:.4}
-.rec{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2c1f15}
-.rec.no b{color:#8a7a62}
-.rec b{display:block;font-size:15px}
-.rec small{display:block;font-size:12px;color:#b9a888}
-.rec em{display:block;font-size:11px;color:#d8a07a;font-style:normal;margin-top:2px}
-.rec button{font-family:inherit;font-weight:bold;background:#4b6a2a;color:#f1e3c0;border:2px solid #140a08;padding:8px 14px;border-radius:3px}
-
-#title{display:none;padding:0;background:#000 url(home.jpg) 50% 20%/cover no-repeat}
-#tmenu{position:absolute;left:max(8vw,calc(env(safe-area-inset-left) + 22px));top:52vh;display:flex;flex-direction:column;align-items:flex-start}
-#tmenu button{font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;background:none;border:0;color:#e9e6e0;
-  font-size:clamp(14px,4.3vh,22px);letter-spacing:.09em;text-transform:uppercase;padding:0;margin:0 0 clamp(8px,2.6vh,16px);
-  text-shadow:0 2px 6px #000,0 0 14px #000;text-align:left;min-height:clamp(30px,7vh,44px)}
-#tmenu button:active{color:#f2a33a}
-#tmenu button:active::before{content:'\25B8  '}
-#statsTxt{position:fixed;left:max(8vw,calc(env(safe-area-inset-left) + 22px));bottom:3vh;font:11px 'Segoe UI',Roboto,Arial,sans-serif;
-  letter-spacing:.06em;color:#9a948a;text-shadow:0 1px 3px #000}
-#verTxt{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:3vh;font:11px 'Segoe UI',Roboto,Arial,sans-serif;color:#8a857c;text-shadow:0 1px 3px #000}
-#perkPanel{display:none;position:absolute;right:max(3vw,env(safe-area-inset-right));top:6vh;bottom:6vh;width:min(46vw,430px);
-  background:rgba(8,6,5,.9);border:1px solid #4a3a2a;max-width:none;padding:14px 18px}
-#perkPanel h2{font-family:'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:#f2a33a}
-#perkClose{font-family:'Segoe UI',Roboto,Arial,sans-serif;background:none;border:1px solid #4a3a2a;color:#e9e6e0;padding:8px 18px;
-  letter-spacing:.1em;text-transform:uppercase;font-size:12px;margin-top:10px}
-#splash{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .5s}
-#introVid{width:min(100vw,100vh);height:min(100vw,100vh);object-fit:contain;pointer-events:none;background:#000}
-#death h1{margin:0 0 6px;font-size:34px;color:#c92a2a;text-align:center}
-#death p{text-align:center;margin:6px 0;font-size:15px}
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#1c2027;
+    font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif; color:#f2efe8;
+    user-select:none; -webkit-user-select:none; touch-action:none; }
+  #game { position:fixed; inset:0; }
+  canvas { display:block; }
+  #hud { position:fixed; top:0; left:0; right:0; padding:14px 18px;
+    display:flex; justify-content:space-between; align-items:flex-start;
+    pointer-events:none; z-index:5; }
+  #judul { font-size:19px; font-weight:800; letter-spacing:2.5px; text-shadow:0 2px 8px rgba(0,0,0,.55); }
+  #judul small { display:block; font-size:11px; font-weight:600; letter-spacing:1.6px; color:#ffb3a7; margin-top:2px; }
+  #status { text-align:right; font-size:12px; font-weight:700; letter-spacing:1.2px;
+    text-shadow:0 2px 8px rgba(0,0,0,.55); }
+  #hpbar { width:150px; height:10px; margin-top:6px; margin-left:auto;
+    background:rgba(0,0,0,.45); border:1px solid rgba(255,255,255,.35); border-radius:6px; overflow:hidden; }
+  #hpfill { height:100%; width:100%; background:linear-gradient(90deg,#57d977,#9fe870);
+    transition:width .18s ease; }
+  #dialog { position:fixed; left:50%; bottom:23%; transform:translateX(-50%);
+    max-width:86%; padding:10px 18px; border-radius:12px; z-index:6; pointer-events:none;
+    background:rgba(16,18,22,.78); border:1px solid rgba(255,255,255,.18);
+    font-size:15px; font-weight:600; text-align:center; opacity:0; transition:opacity .25s ease; }
+  #dialog b { color:#ffb3a7; }
+  #joy { position:fixed; left:26px; bottom:30px; width:128px; height:128px; border-radius:50%;
+    background:rgba(255,255,255,.07); border:2px solid rgba(255,255,255,.22); z-index:7; }
+  #joyknob { position:absolute; left:50%; top:50%; width:54px; height:54px; border-radius:50%;
+    background:rgba(255,255,255,.28); border:2px solid rgba(255,255,255,.45);
+    transform:translate(-50%,-50%); }
+  #btnpukul { position:fixed; right:30px; bottom:42px; width:96px; height:96px; border-radius:50%;
+    background:rgba(179,57,46,.82); border:3px solid rgba(255,255,255,.4); z-index:7;
+    color:#fff; font-size:15px; font-weight:800; letter-spacing:1.5px; }
+  #btnpukul:active { background:rgba(214,72,57,.95); transform:scale(.94); }
+  #overlay { position:fixed; inset:0; z-index:10; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px;
+    background:radial-gradient(ellipse at center, rgba(20,24,32,.25), rgba(10,12,16,.78)); }
+  #overlay h1 { font-size:44px; font-weight:900; letter-spacing:5px; text-shadow:0 4px 22px rgba(0,0,0,.7); }
+  #overlay h1 span { color:#e05244; }
+  #overlay p { font-size:14.5px; line-height:1.55; color:#e8e2d4; max-width:430px;
+    text-shadow:0 2px 8px rgba(0,0,0,.7); }
+  #btnmulai { margin-top:8px; padding:15px 54px; border:none; border-radius:14px; cursor:pointer;
+    background:#b3392e; color:#fff; font-size:17px; font-weight:800; letter-spacing:2.5px;
+    box-shadow:0 8px 26px rgba(179,57,46,.5); }
+  #btnmulai:active { transform:scale(.96); }
+  #loading { position:fixed; inset:0; z-index:11; display:flex; align-items:center; justify-content:center;
+    background:#1c2027; font-size:14px; letter-spacing:2px; font-weight:700; }
+  .sembunyi { display:none !important; }
 </style>
 </head>
 <body>
-<canvas id="gl"></canvas>
-<div id="dark"></div>
-<div id="hurt"></div>
-<div id="err"></div>
+<div id="game"></div>
 
 <div id="hud">
-  <div id="bars">
-    <div class="bar"><i>Darah</i><b><u id="bH"></u></b></div>
-    <div class="bar"><i>Perut</i><b><u id="bF"></u></b></div>
-    <div class="bar"><i>Waras</i><b><u id="bS"></u></b></div>
-  </div>
-  <div id="dayBox"><span id="dayTxt">Hari 1</span><span id="mutTxt"></span></div>
-  <div id="toast"></div>
-  <div id="inv"></div>
-  <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
-  <button class="hbtn" id="btnCraft">Buat</button>
-  <button class="hbtn" id="btnAct">Serang</button>
-  <button class="hbtn" id="pauseBtn">II</button>
-</div>
-
-<div class="ov" id="craft">
-  <div class="panel">
-    <h2>Buat Perlengkapan</h2>
-    <div id="recipes"></div>
-    <div style="text-align:right;margin-top:10px"><button class="big alt" id="craftClose">Tutup</button></div>
+  <div id="judul">EXTINCT DEAD<small>LANTAI 1 — RUANGAN LIFT</small></div>
+  <div id="status">
+    <div id="musuh">MUSUH 3</div>
+    <div id="hpbar"><div id="hpfill"></div></div>
   </div>
 </div>
 
-<div class="ov" id="pause">
-  <div class="panel" style="text-align:center;max-width:340px">
-    <h2>Jeda</h2>
-    <button class="big" id="resumeBtn">Lanjut</button><br>
-    <button class="big alt" id="menuBtn">Menu Utama</button>
-  </div>
+<div id="dialog"></div>
+<div id="joy"><div id="joyknob"></div></div>
+<button id="btnpukul">PUKUL</button>
+
+<div id="overlay">
+  <h1>EXTINCT <span>DEAD</span></h1>
+  <p>Pintu lift terbuka. Tiga penjaga sudah menunggu di ruangan sempit ini,
+     dan tidak ada jalan keluar selain melewati mereka.</p>
+  <p>Joystick kiri untuk bergerak, tombol <b>PUKUL</b> untuk menghajar.
+     Arah pukulan otomatis ke musuh terdekat.</p>
+  <button id="btnmulai">MULAI</button>
 </div>
 
-<div class="ov" id="death">
-  <div class="panel" style="max-width:380px">
-    <h1>Kamu Mati</h1>
-    <div id="deathTxt"></div>
-    <div style="text-align:center;margin-top:10px">
-      <button class="big" id="againBtn">Coba Lagi</button>
-      <button class="big alt" id="toTitleBtn">Menu</button>
-    </div>
-  </div>
-</div>
-
-<div class="ov" id="title">
-  <div id="tmenu">
-    <button id="startBtn">Mulai Bertahan</button>
-    <button id="perkBtn">Berkah Jiwa</button>
-    <button id="quitBtn">Keluar</button>
-  </div>
-  <div id="statsTxt"></div>
-  <div id="verTxt">Versi 1.0.4 &middot; Bandung</div>
-  <div class="panel" id="perkPanel">
-    <h2>Berkah Jiwa</h2>
-    <div id="perks"></div>
-    <button id="perkClose">Tutup</button>
-  </div>
-</div>
-
-<div id="splash"><video id="introVid" src="intro.webm" autoplay playsinline preload="auto"></video></div>
+<div id="loading">MEMUAT RUANGAN…</div>
 
 <script src="three.min.js"></script>
 <script src="game.js"></script>

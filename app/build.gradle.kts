@@ -11,8 +11,8 @@ android {
         applicationId = "com.extinctdead"
         minSdk = 24
         targetSdk = 34
-        versionCode = 7
-        versionName = "1.0.4"
+        versionCode = 8
+        versionName = "2.0.0"
     }
 
     signingConfigs {
@@ -55,4 +55,3 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
 }
-
