@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================
-   EXTINCT DEAD v2.0.1 — arena brawler isometrik
+   EXTINCT DEAD v2.1.0 — arena brawler isometrik
    Aset: model Blender (GLB) dimainkan real-time oleh Three.js.
    Arsitektur zona: dunia dibagi zona-zona modular (ruangan,
    lantai, jalan, distrik) yang dimuat/dibuang satu per satu.
@@ -187,7 +187,10 @@ function buatKarakter(jaket, celana) {
   return {
     root, bagian, hp: 100, hidup: true, faseJalan: Math.random() * 6,
     kecepatan: 0, arah: 0, pukulTimer: 0, pukulSisi: 1, kenaTimer: 0,
-    jatuh: 0, vx: 0, vz: 0, jedaSerang: 0
+    jatuh: 0, vx: 0, vz: 0, jedaSerang: 0,
+    combo: 0, comboTimer: 0, tendangTimer: 0, stagger: 0,
+    bersenjata: false, senapan: null, amunisi: 0, bidik: 0,
+    tembakTimer: 0, rentetan: 0, jatuhArah: 1
   };
 }
 function animasiKarakter(k, dt, bergerak) {
@@ -203,6 +206,37 @@ function animasiKarakter(k, dt, bergerak) {
   if (b.LenganKiriBawah) b.LenganKiriBawah.rotation.x = -0.35;
   if (b.LenganKananBawah) b.LenganKananBawah.rotation.x = -0.35;
   if (b.Badan) b.Badan.rotation.x = bergerak ? 0.1 : 0.02;
+  // pose siaga membidik senapan dua tangan
+  if (k.bersenjata) {
+    k.bidik = Math.min(1, k.bidik + dt * 3.2);
+    const t = k.bidik;
+    if (b.LenganKananAtas) b.LenganKananAtas.rotation.x = -1.18 * t + (bergerak ? ayun * 0.2 : 0);
+    if (b.LenganKananBawah) b.LenganKananBawah.rotation.x = -0.5 * t;
+    if (b.LenganKiriAtas) b.LenganKiriAtas.rotation.x = -0.98 * t;
+    if (b.LenganKiriBawah) b.LenganKiriBawah.rotation.x = -0.72 * t;
+    if (b.Badan) { b.Badan.rotation.y = -0.28 * t; b.Badan.rotation.x = 0.12 * t; }
+    if (b.Kepala) b.Kepala.rotation.x = 0.1 * t;
+  }
+  // tendangan penutup combo: kaki menyapu, badan berputar
+  if (k.tendangTimer > 0) {
+    k.tendangTimer -= dt;
+    const t = 1 - Math.max(0, k.tendangTimer) / 0.42;
+    const sapu = Math.sin(Math.min(1, t) * Math.PI);
+    if (b.KakiKananAtas) b.KakiKananAtas.rotation.x = -1.5 * sapu;
+    if (b.KakiKananBawah) b.KakiKananBawah.rotation.x = 0.25 * sapu;
+    if (b.Badan) { b.Badan.rotation.y = -0.85 * sapu; b.Badan.rotation.x = -0.22 * sapu; }
+    if (b.LenganKiriAtas) b.LenganKiriAtas.rotation.x = 0.9 * sapu;
+    if (b.LenganKananAtas) b.LenganKananAtas.rotation.x = -0.9 * sapu;
+  }
+  // tersentak kena pukul: kepala dan badan terlempar ke belakang
+  if (k.stagger > 0) {
+    k.stagger -= dt;
+    const e = Math.max(0, k.stagger) / 0.32;
+    if (b.Badan) b.Badan.rotation.x = -0.42 * e;
+    if (b.Kepala) b.Kepala.rotation.x = -0.55 * e;
+    if (b.LenganKiriAtas) b.LenganKiriAtas.rotation.x = 0.8 * e;
+    if (b.LenganKananAtas) b.LenganKananAtas.rotation.x = 0.65 * e;
+  }
   // pukulan: lengan kanan/kiri bergantian menyodok ke depan
   if (k.pukulTimer > 0) {
     k.pukulTimer -= dt;
@@ -224,7 +258,8 @@ function animasiKarakter(k, dt, bergerak) {
   if (!k.hidup && k.jatuh < 1) {
     k.jatuh = Math.min(1, k.jatuh + dt * 2.6);
     const e = 1 - Math.pow(1 - k.jatuh, 3);
-    k.root.rotation.x = -Math.PI / 2 * e;
+    k.root.rotation.x = -Math.PI / 2 * e * k.jatuhArah;
+    k.root.rotation.z = 0.35 * e * (k.jatuhArah > 0 ? 1 : -1);
     k.root.position.y = 0.18 * Math.sin(e * Math.PI) ;
     if (b.LenganKiriAtas) b.LenganKiriAtas.rotation.z = 0.9 * e;
     if (b.LenganKananAtas) b.LenganKananAtas.rotation.z = -0.7 * e;
@@ -233,6 +268,9 @@ function animasiKarakter(k, dt, bergerak) {
 
 // ---------- Keadaan permainan ----------
 let zona = null, pemain = null, daftarMusuh = [], bermain = false, selesai = false;
+let templateSenapan = null, senjataJatuh = [], efekTembak = [];
+let slowmo = 0, introTimer = 0, pintuLift = [];
+const elTombol = document.getElementById('btnpukul');
 let guncang = 0;
 const elMusuh = document.getElementById('musuh');
 const elHp = document.getElementById('hpfill');
@@ -263,6 +301,71 @@ function bunyi(freq, dur, gain) {
   } catch (e) { /* audio opsional */ }
 }
 
+function pasangSenapan(k) {
+  const s = templateSenapan.clone(true);
+  s.scale.setScalar(1.35);
+  s.position.set(0.17, 0.34, 0.3);
+  s.rotation.set(0.04, -0.06, 0);
+  s.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = o.material.clone(); } });
+  k.bagian.Badan.add(s);
+  k.senapan = s;
+  k.bersenjata = true;
+  k.bidik = 0;
+}
+function jatuhkanSenapan(k) {
+  if (!k.bersenjata || !k.senapan) return;
+  const s = k.senapan;
+  const pos = new THREE.Vector3();
+  s.getWorldPosition(pos);
+  k.bagian.Badan.remove(s);
+  s.position.copy(pos);
+  s.position.y = Math.max(0.55, pos.y);
+  s.rotation.set(0, Math.random() * Math.PI * 2, 0);
+  scene.add(s);
+  senjataJatuh.push({ objek: s, vx: (Math.random() - 0.5) * 4.4,
+    vz: (Math.random() - 0.5) * 4.4, vy: 2.4, putar: 9 + Math.random() * 7 });
+  k.senapan = null;
+  k.bersenjata = false;
+  k.bidik = 0;
+}
+function tembak(penembak, target, peluangKena, kerusakan) {
+  const asal = penembak.root.position.clone();
+  asal.y = 1.42;
+  asal.x += Math.sin(penembak.arah) * 0.85;
+  asal.z += Math.cos(penembak.arah) * 0.85;
+  const kena = Math.random() < peluangKena;
+  const tujuan = target.root.position.clone();
+  tujuan.y = 1.25;
+  if (!kena) { tujuan.x += (Math.random() - 0.5) * 2.4; tujuan.z += (Math.random() - 0.5) * 2.4; }
+  const geo = new THREE.BufferGeometry().setFromPoints([asal, tujuan]);
+  const garis = new THREE.Line(geo, new THREE.LineBasicMaterial({
+    color: 0xffd98a, transparent: true, opacity: 0.95 }));
+  scene.add(garis);
+  const kilat = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8),
+    new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0.95 }));
+  kilat.position.copy(asal);
+  scene.add(kilat);
+  efekTembak.push({ garis, kilat, umur: 0.09 });
+  lampuRuangan.intensity = 1.7;
+  bunyi(720, 0.07, 0.16);
+  guncang = Math.max(guncang, 0.08);
+  penembak.bidik = 0.82; // hentakan bahu
+  if (kena && target.hidup) {
+    target.hp -= kerusakan;
+    target.kenaTimer = 0.18;
+    target.stagger = 0.32;
+    if (target === pemain) { getar(50); perbaruiHud(); }
+    if (target.hp <= 0) {
+      target.hidup = false;
+      target.jatuhArah = Math.random() < 0.5 ? 1 : -1;
+      jatuhkanSenapan(target);
+      bunyi(60, 0.35, 0.35);
+      perbaruiHud();
+      if (target === pemain) kalah();
+      else if (daftarMusuh.every(m => !m.hidup)) menang();
+    }
+  }
+}
 function tabrakan(pos, radius) {
   const b = zona.batas;
   pos.x = Math.max(-b, Math.min(b, pos.x));
@@ -278,14 +381,23 @@ function muatZona(z) {
   zona = z;
   return loadGLB(z.model).then(model => {
     scene.add(model);
+    pintuLift = [];
+    model.traverse(o => {
+      if (o.name === 'LiftPintuKiri' || o.name === 'LiftPintuKanan') {
+        o.userData.xBuka = o.position.x;
+        o.position.x += o.name === 'LiftPintuKiri' ? 0.3 : -0.3;
+        pintuLift.push(o);
+      }
+    });
     pemain = buatKarakter(0x2e5fa3, 0x3a3f47);
-    pemain.root.position.set(z.spawnPemain.x, 0, z.spawnPemain.z);
+    pemain.root.position.set(z.spawnPemain.x, 0, z.spawnPemain.z - 0.85);
     pemain.arah = 0;
     scene.add(pemain.root);
     daftarMusuh = z.musuh.map(m => {
       const k = buatKarakter(m.jaket, m.celana);
       k.root.position.set(m.x, 0, m.z);
       k.hp = 90;
+      pasangSenapan(k);
       scene.add(k.root);
       return k;
     });
@@ -338,9 +450,30 @@ function vektorGerak() {
 }
 
 function pukul() {
-  if (!bermain || selesai || !pemain.hidup || pemain.pukulTimer > 0.12) return;
-  // auto-aim: hadapkan ke musuh hidup terdekat dalam jangkauan
-  let terdekat = null, jarakMin = 2.3;
+  if (!bermain || selesai || !pemain.hidup || introTimer > 0) return;
+  if (pemain.bersenjata) {
+    if (pemain.tembakTimer > 0) return;
+    pemain.tembakTimer = 0.16;
+    pemain.amunisi--;
+    let terdekat = null, jarakMin = 99;
+    daftarMusuh.forEach(m => {
+      if (!m.hidup) return;
+      const d = pemain.root.position.distanceTo(m.root.position);
+      if (d < jarakMin) { jarakMin = d; terdekat = m; }
+    });
+    if (terdekat) {
+      const p = pemain.root.position, q = terdekat.root.position;
+      pemain.arah = Math.atan2(q.x - p.x, q.z - p.z);
+      tembak(pemain, terdekat, 0.88, 46);
+    }
+    if (pemain.amunisi <= 0) {
+      jatuhkanSenapan(pemain);
+      tampilDialog('<b>Amunisi habis.</b> Kembali ke tangan kosong.', 2200);
+    }
+    return;
+  }
+  if (pemain.pukulTimer > 0.1 || pemain.tendangTimer > 0.12) return;
+  let terdekat = null, jarakMin = 2.5;
   daftarMusuh.forEach(m => {
     if (!m.hidup) return;
     const d = pemain.root.position.distanceTo(m.root.position);
@@ -349,32 +482,57 @@ function pukul() {
   if (terdekat) {
     const p = pemain.root.position, q = terdekat.root.position;
     pemain.arah = Math.atan2(q.x - p.x, q.z - p.z);
+    // langkah maju kecil ala koreografi film
+    const d = Math.hypot(q.x - p.x, q.z - p.z);
+    if (d > 0.95) {
+      p.x += Math.sin(pemain.arah) * 0.32;
+      p.z += Math.cos(pemain.arah) * 0.32;
+      tabrakan(p, 0.34);
+    }
   }
-  pemain.pukulSisi *= -1;
-  pemain.pukulTimer = 0.28;
-  bunyi(220, 0.09, 0.12);
+  pemain.combo = pemain.comboTimer > 0 ? (pemain.combo + 1) % 3 : 0;
+  pemain.comboTimer = 1.15;
+  const tahap = pemain.combo; // 0 jab, 1 hook, 2 tendangan penutup
+  if (tahap === 2) {
+    pemain.tendangTimer = 0.42;
+    bunyi(160, 0.14, 0.2);
+  } else {
+    pemain.pukulSisi = tahap === 0 ? 1 : -1;
+    pemain.pukulTimer = 0.26;
+    bunyi(230 - tahap * 40, 0.09, 0.13);
+  }
   setTimeout(() => {
     if (!terdekat || !terdekat.hidup) return;
-    const d = pemain.root.position.distanceTo(terdekat.root.position);
-    if (d > 1.75) return;
-    terdekat.hp -= 34;
+    if (pemain.root.position.distanceTo(terdekat.root.position) > 1.85) return;
+    const kerusakan = [30, 34, 52][tahap];
+    terdekat.hp -= kerusakan;
     terdekat.kenaTimer = 0.18;
+    terdekat.stagger = 0.32;
     const p = pemain.root.position, q = terdekat.root.position;
     const dx = q.x - p.x, dz = q.z - p.z, dd = Math.hypot(dx, dz) || 1;
-    terdekat.vx = dx / dd * 5.2; terdekat.vz = dz / dd * 5.2;
-    guncang = Math.max(guncang, 0.14);
-    getar(35); bunyi(95, 0.16, 0.3);
+    const dorong = tahap === 2 ? 8.5 : 4.6;
+    terdekat.vx = dx / dd * dorong; terdekat.vz = dz / dd * dorong;
+    guncang = Math.max(guncang, tahap === 2 ? 0.3 : 0.15);
+    getar(tahap === 2 ? 70 : 35); bunyi(95, 0.16, 0.3);
+    if (terdekat.bersenjata) {
+      jatuhkanSenapan(terdekat);
+      slowmo = 0.55;
+      tampilDialog('<b>Senjata direbut.</b> Ambil senapan di lantai.', 2400);
+    }
     if (terdekat.hp <= 0) {
       terdekat.hidup = false;
+      terdekat.jatuhArah = Math.random() < 0.5 ? 1 : -1;
+      jatuhkanSenapan(terdekat);
       bunyi(60, 0.35, 0.35); getar(70);
       perbaruiHud();
       if (daftarMusuh.every(m => !m.hidup)) menang();
     }
-  }, 110);
+  }, tahap === 2 ? 170 : 105);
 }
 
 function menang() {
   selesai = true;
+  slowmo = 0.9;
   tampilDialog('<b>Ruangan bersih.</b> Lift berikutnya menunggu di lantai atas.', 4200);
   setTimeout(() => tampilOverlay('LANTAI 1 BERSIH',
     'Tiga penjaga tumbang. Ini baru zona pertama — gedung ini masih punya banyak lantai, dan di luar sana kota menunggu.',
@@ -395,6 +553,8 @@ document.getElementById('btnmulai').addEventListener('click', () => {
   if (selesai) { location.reload(); return; }
   elOverlay.classList.add('sembunyi');
   bermain = true;
+  introTimer = 1.5;
+  bunyi(520, 0.5, 0.08);
   tampilDialog(zona.dialog, 3600);
 });
 
@@ -402,9 +562,58 @@ document.getElementById('btnmulai').addEventListener('click', () => {
 const jam = new THREE.Clock();
 function langkah() {
   requestAnimationFrame(langkah);
-  const dt = Math.min(0.05, jam.getDelta());
+  let dt = Math.min(0.05, jam.getDelta());
+  if (slowmo > 0) { slowmo -= dt; dt *= 0.32; }
+  if (pemain && pemain.comboTimer > 0) pemain.comboTimer -= dt;
+  if (pemain && pemain.tembakTimer > 0) pemain.tembakTimer -= dt;
+  lampuRuangan.intensity += (0.55 - lampuRuangan.intensity) * Math.min(1, dt * 14);
+  for (let i = efekTembak.length - 1; i >= 0; i--) {
+    const e = efekTembak[i];
+    e.umur -= dt;
+    e.garis.material.opacity = Math.max(0, e.umur / 0.09);
+    e.kilat.scale.setScalar(1 + (0.09 - e.umur) * 9);
+    if (e.umur <= 0) {
+      scene.remove(e.garis); scene.remove(e.kilat);
+      efekTembak.splice(i, 1);
+    }
+  }
+  if (introTimer > 0 && pemain) {
+    introTimer -= dt;
+    const t = 1 - Math.max(0, introTimer) / 1.5;
+    pintuLift.forEach(o => {
+      const tertutup = o.userData.xBuka + (o.name === 'LiftPintuKiri' ? 0.3 : -0.3);
+      o.position.x = tertutup + (o.userData.xBuka - tertutup) * Math.min(1, t * 1.6);
+    });
+    if (t > 0.35) {
+      pemain.root.position.z += dt * 1.25;
+      animasiKarakter(pemain, dt, true);
+    }
+  }
+  for (let i = senjataJatuh.length - 1; i >= 0; i--) {
+    const sj = senjataJatuh[i], o = sj.objek;
+    if (o.position.y > 0.14 || sj.vy > 0) {
+      sj.vy -= 13 * dt;
+      o.position.y = Math.max(0.14, o.position.y + sj.vy * dt);
+      o.position.x += sj.vx * dt;
+      o.position.z += sj.vz * dt;
+      o.rotation.y += sj.putar * dt;
+      o.rotation.z = Math.min(1.35, o.rotation.z + dt * 5);
+      sj.vx *= Math.pow(0.02, dt); sj.vz *= Math.pow(0.02, dt);
+      tabrakan(o.position, 0.2);
+    } else if (bermain && pemain && pemain.hidup && !pemain.bersenjata &&
+               pemain.root.position.distanceTo(o.position) < 0.85) {
+      scene.remove(o);
+      senjataJatuh.splice(i, 1);
+      pasangSenapan(pemain);
+      pemain.amunisi = 12;
+      pemain.bidik = 1;
+      tampilDialog('<b>Senapan di tangan.</b> Tombol berubah jadi TEMBAK, 12 peluru.', 2600);
+      bunyi(440, 0.12, 0.18);
+    }
+  }
+  elTombol.textContent = pemain && pemain.bersenjata ? 'TEMBAK' : 'PUKUL';
   if (pemain) {
-    const gerak = bermain && pemain.hidup ? vektorGerak() : { x: 0, z: 0, besar: 0 };
+    const gerak = bermain && pemain.hidup && introTimer <= 0 ? vektorGerak() : { x: 0, z: 0, besar: 0 };
     const bergerak = gerak.besar > 0.12;
     if (bergerak) {
       const kec = 3.6 * gerak.besar;
@@ -433,7 +642,23 @@ function langkah() {
         const dx = q.x - p.x, dz = q.z - p.z;
         const d = Math.hypot(dx, dz);
         m.arah = Math.atan2(dx, dz);
-        if (d > 1.05) {
+        if (m.bersenjata && d > 2.1 && introTimer <= 0) {
+          m.tembakTimer -= dt;
+          if (m.rentetan > 0 && m.tembakTimer <= 0) {
+            m.rentetan--;
+            m.tembakTimer = 0.14;
+            tembak(m, pemain, pemain.root.position.distanceTo(p) > 4 ? 0.3 : 0.45, 6);
+          } else if (m.rentetan <= 0 && m.tembakTimer <= 0) {
+            m.rentetan = 3;
+            m.tembakTimer = 0.55;
+          }
+          if (d > 4.6) {
+            p.x += dx / d * 1.15 * dt;
+            p.z += dz / d * 1.15 * dt;
+            tabrakan(p, 0.34);
+            musuhBergerak = true;
+          }
+        } else if (d > 1.05) {
           p.x += dx / d * 2.05 * dt;
           p.z += dz / d * 2.05 * dt;
           tabrakan(p, 0.34);
@@ -472,8 +697,8 @@ function langkah() {
 }
 
 // ---------- Mulai ----------
-loadGLB('models/karakter.glb')
-  .then(t => { templateKarakter = t; return muatZona(ZONES[0]); })
+Promise.all([loadGLB('models/karakter.glb'), loadGLB('models/senapan.glb')])
+  .then(([t, s]) => { templateKarakter = t; templateSenapan = s; return muatZona(ZONES[0]); })
   .then(() => {
     document.getElementById('loading').classList.add('sembunyi');
     langkah();
